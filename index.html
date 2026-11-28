@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>오늘의 운세 - 명리학으로 보는 하루</title>
+
+  <!-- 한글 가독성이 뛰어난 프리텐다드(Pretendard) 및 노토 산스 글꼴 불러오기 -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <!-- 테일윈드 스타일 도구 불러오기 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    /* 기본 글꼴 및 부드러운 화면 전환 설정 */
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+      background-color: #f5f7f2;
+      color: #1f2937;
+      word-break: keep-all;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 선택 상자 화살표 깔끔하게 꾸미기 */
+    select {
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23059669' stroke-width='2.5'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 1rem center;
+      background-size: 1.25rem;
+    }
+
+    /* 카드 등장 애니메이션 */
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-fade-up {
+      animation: fadeUp 0.45s ease-out forwards;
+    }
+
+    /* 점수 게이지 바 애니메이션 */
+    .gauge-fill {
+      transition: width 1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* 토스트 알림 애니메이션 */
+    .toast-visible {
+      opacity: 1 !important;
+      transform: translate(-50%, 0) !important;
+      pointer-events: auto !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-emerald-100 selection:text-emerald-900">
+
+  <!-- 상단 헤더 영역 -->
+  <header class="w-full bg-white/90 backdrop-blur-md border-b border-emerald-100 sticky top-0 z-30">
+    <div class="max-w-2xl mx-auto px-5 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <!-- 해와 달을 형상화한 따뜻한 로고 아이콘 -->
+        <div class="w-10 h-10 rounded-2xl bg-emerald-500 flex items-center justify-center shadow-sm text-white shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight leading-none">오늘의 운세</h1>
+          <p class="text-sm text-emerald-700 font-medium mt-1">명리학으로 풀어보는 나의 하루</p>
+        </div>
+      </div>
+      <!-- 오늘 날짜 배지 -->
+      <div id="header-date" class="text-sm sm:text-base font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3.5 py-1.5 rounded-full">
+        오늘 날짜 불러오는 중
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 콘텐츠 영역 -->
+  <main class="w-full max-w-2xl mx-auto px-4 sm:px-6 py-7 sm:py-10 flex-1">
+
+    <!-- ==================== 1. 입력 화면 ==================== -->
+    <section id="input-section" class="animate-fade-up space-y-6">
+      <!-- 환영 인사 배너 -->
+      <div class="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-3xl p-6 sm:p-8 text-white shadow-lg shadow-emerald-200/60">
+        <span class="inline-block text-sm font-bold bg-white/20 px-3.5 py-1 rounded-full mb-3">
+          쉬운 명리학 하루 안내
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold leading-snug">
+          반가워요!<br />오늘 하루 어떤 기운이 흐를까요?
+        </h2>
+        <p class="text-base sm:text-lg text-emerald-50 mt-3 leading-relaxed">
+          이름과 생년월일만 편하게 입력해 보세요.<br class="hidden sm:inline" />
+          어려운 한자 없이 따뜻하고 알기 쉽게 풀어드릴게요.
+        </p>
+      </div>
+
+      <!-- 입력 카드 -->
+      <form id="fortune-form" class="bg-white rounded-3xl p-6 sm:p-8 shadow-md shadow-gray-200/70 border border-gray-100 space-y-7" novalidate>
+        <!-- 오류 안내 메시지 박스 (기본 숨김) -->
+        <div id="form-error" class="hidden bg-rose-50 border-2 border-rose-200 text-rose-800 rounded-2xl p-4 text-base sm:text-lg font-semibold flex items-center gap-3" role="alert">
+          <svg class="w-6 h-6 text-rose-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+          </svg>
+          <span id="form-error-text">입력하지 않은 항목을 확인해 주세요.</span>
+        </div>
+
+        <!-- 1단계: 이름 입력 -->
+        <div class="space-y-2.5">
+          <label for="user-name" class="block text-lg sm:text-xl font-bold text-gray-900">
+            1. 이름을 알려주세요
+          </label>
+          <input
+            type="text"
+            id="user-name"
+            name="userName"
+            placeholder="예: 김하늘"
+            maxlength="20"
+            autocomplete="name"
+            class="w-full text-lg sm:text-xl px-5 py-4 rounded-2xl border-2 border-gray-200 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 outline-none transition bg-gray-50/50 focus:bg-white placeholder:text-gray-400"
+          />
+          <p class="text-base text-gray-500 pl-1">별명이나 불리고 싶은 이름으로 적으셔도 좋아요.</p>
+        </div>
+
+        <!-- 2단계: 생년월일 입력 -->
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="block text-lg sm:text-xl font-bold text-gray-900">
+              2. 태어난 날짜를 골라주세요
+            </span>
+          </div>
+
+          <!-- 양력 / 음력 선택 버튼 -->
+          <div class="grid grid-cols-2 gap-3" role="group" aria-label="양력 음력 선택">
+            <button
+              type="button"
+              id="btn-solar"
+              data-cal="solar"
+              class="cal-btn py-3.5 px-4 rounded-2xl text-lg font-bold border-2 border-emerald-500 bg-emerald-50 text-emerald-800 shadow-sm transition flex items-center justify-center gap-2"
+              aria-pressed="true"
+            >
+              <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>
+              양력
+            </button>
+            <button
+              type="button"
+              id="btn-lunar"
+              data-cal="lunar"
+              class="cal-btn py-3.5 px-4 rounded-2xl text-lg font-bold border-2 border-gray-200 bg-white text-gray-600 hover:bg-gray-50 transition flex items-center justify-center gap-2"
+              aria-pressed="false"
+            >
+              <span class="w-3 h-3 rounded-full bg-gray-300 inline-block"></span>
+              음력
+            </button>
+          </div>
+
+          <!-- 연 / 월 / 일 드롭다운 -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+            <div>
+              <label for="birth-year" class="block text-base font-semibold text-gray-600 mb-1.5 pl-1">태어난 해</label>
+              <select
+                id="birth-year"
+                class="w-full text-lg font-semibold px-4 py-4 pr-10 rounded-2xl border-2 border-gray-200 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 outline-none bg-gray-50/50 focus:bg-white transition cursor-pointer"
+              ></select>
+            </div>
+            <div>
+              <label for="birth-month" class="block text-base font-semibold text-gray-600 mb-1.5 pl-1">태어난 달</label>
+              <select
+                id="birth-month"
+                class="w-full text-lg font-semibold px-4 py-4 pr-10 rounded-2xl border-2 border-gray-200 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 outline-none bg-gray-50/50 focus:bg-white transition cursor-pointer"
+              ></select>
+            </div>
+            <div>
+              <label for="birth-day" class="block text-base font-semibold text-gray-600 mb-1.5 pl-1">태어난 날</label>
+              <select
+                id="birth-day"
+                class="w-full text-lg font-semibold px-4 py-4 pr-10 rounded-2xl border-2 border-gray-200 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 outline-none bg-gray-50/50 focus:bg-white transition cursor-pointer"
+              ></select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3단계: 태어난 시간 선택 (명리학 12시진) -->
+        <div class="space-y-2.5">
+          <label for="birth-time" class="block text-lg sm:text-xl font-bold text-gray-900">
+            3. 태어난 시간을 선택해 주세요
+          </label>
+          <select
+            id="birth-time"
+            class="w-full text-lg font-semibold px-4 py-4 pr-11 rounded-2xl border-2 border-gray-200 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 outline-none bg-gray-50/50 focus:bg-white transition cursor-pointer"
+          >
+            <option value="unknown">시간을 몰라요</option>
+            <option value="0">자시 (밤 11시 30분 ~ 새벽 1시 29분)</option>
+            <option value="1">축시 (새벽 1시 30분 ~ 새벽 3시 29분)</option>
+            <option value="2">인시 (새벽 3시 30분 ~ 새벽 5시 29분)</option>
+            <option value="3">묘시 (새벽 5시 30분 ~ 아침 7시 29분)</option>
+            <option value="4">진시 (아침 7시 30분 ~ 오전 9시 29분)</option>
+            <option value="5">사시 (오전 9시 30분 ~ 오전 11시 29분)</option>
+            <option value="6">오시 (오전 11시 30분 ~ 오후 1시 29분)</option>
+            <option value="7">미시 (오후 1시 30분 ~ 오후 3시 29분)</option>
+            <option value="8">신시 (오후 3시 30분 ~ 오후 5시 29분)</option>
+            <option value="9">유시 (오후 5시 30분 ~ 저녁 7시 29분)</option>
+            <option value="10">술시 (저녁 7시 30분 ~ 밤 9시 29분)</option>
+            <option value="11">해시 (밤 9시 30분 ~ 밤 11시 29분)</option>
+          </select>
+          <div class="bg-emerald-50/80 border border-emerald-100 rounded-2xl p-4 flex items-start gap-3">
+            <svg class="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+            </svg>
+            <p class="text-base text-emerald-900 leading-relaxed">
+              <strong>태어난 시간을 모르셔도 괜찮아요!</strong><br />
+              '시간을 몰라요'로 두셔도 태어난 날짜의 기운을 바탕으로 꼼꼼하게 풀어드려요.
+            </p>
+          </div>
+        </div>
+
+        <!-- 실행 버튼 -->
+        <div class="pt-2">
+          <button
+            type="submit"
+            class="w-full py-5 px-6 rounded-2xl bg-emerald-500 hover:bg-emerald-600 active:scale-[0.99] text-white text-xl sm:text-2xl font-extrabold shadow-lg shadow-emerald-500/30 transition flex items-center justify-center gap-3 cursor-pointer"
+          >
+            <span>오늘의 운세 확인하기</span>
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+            </svg>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ==================== 2. 결과 화면 ==================== -->
+    <section id="result-section" class="hidden space-y-6 animate-fade-up">
+
+      <!-- 상단 인사 및 오늘의 날짜·일진 요약 카드 -->
+      <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-md shadow-gray-200/70 border border-emerald-100">
+        <div class="flex flex-wrap items-center gap-2 mb-4">
+          <span id="res-date-badge" class="inline-flex items-center px-3.5 py-1.5 rounded-full text-base font-bold bg-gray-100 text-gray-700">
+            오늘 날짜
+          </span>
+          <span id="res-harmony-badge" class="inline-flex items-center px-3.5 py-1.5 rounded-full text-base font-bold bg-emerald-100 text-emerald-800">
+            기운의 조화
+          </span>
+        </div>
+
+        <h2 id="res-greeting" class="text-2xl sm:text-3xl font-extrabold text-gray-900 leading-snug">
+          김하늘 님의 오늘의 운세
+        </h2>
+        <p id="res-subinfo" class="text-base sm:text-lg text-gray-500 mt-1.5">
+          생년월일 정보
+        </p>
+
+        <!-- 네이버 운세 스타일 핵심 한 줄 요약 -->
+        <div class="mt-6 bg-emerald-50/90 border border-emerald-200/80 rounded-2xl p-5">
+          <p class="text-sm font-bold text-emerald-700 mb-1.5">오늘의 한 줄 요약</p>
+          <p id="res-headline" class="text-xl sm:text-2xl font-extrabold text-gray-900 leading-relaxed">
+            마음을 차분히 가라앉히면 반가운 소식이 찾아오는 하루예요.
+          </p>
+        </div>
+
+        <!-- 오늘의 종합 점수 게이지 -->
+        <div class="mt-6">
+          <div class="flex items-end justify-between mb-2.5">
+            <span class="text-lg font-bold text-gray-800">오늘의 종합 운세 점수</span>
+            <div class="flex items-baseline gap-1">
+              <span id="res-total-score" class="text-3xl sm:text-4xl font-extrabold text-emerald-600">0</span>
+              <span class="text-lg font-bold text-gray-500">점</span>
+            </div>
+          </div>
+          <div class="w-full h-5 bg-gray-100 rounded-full overflow-hidden p-1">
+            <div id="res-score-bar" class="gauge-fill h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-500" style="width: 0%;"></div>
+          </div>
+          <p id="res-score-comment" class="text-base text-gray-600 mt-2.5 leading-relaxed">
+            점수에 따른 따뜻한 안내가 여기에 표시돼요.
+          </p>
+        </div>
+      </div>
+
+      <!-- 내 명리학 기운 한눈에 보기 카드 -->
+      <div class="bg-white rounded-3xl p-6 sm:p-7 shadow-md shadow-gray-200/70 border border-gray-100 space-y-5">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+            </svg>
+          </div>
+          <h3 class="text-xl sm:text-2xl font-extrabold text-gray-900">내 명리학 기운 한눈에 보기</h3>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- 나의 타고난 기운 -->
+          <div class="rounded-2xl p-5 bg-stone-50 border border-stone-200/80">
+            <span class="text-sm font-bold text-stone-500">나의 타고난 기운 (일간)</span>
+            <div class="flex items-center gap-3 mt-2">
+              <span id="my-element-badge" class="w-12 h-12 rounded-2xl flex items-center justify-center text-xl font-extrabold shrink-0">
+                목
+              </span>
+              <div>
+                <p id="my-pillar-text" class="text-lg font-extrabold text-gray-900">갑자일주</p>
+                <p id="my-element-desc" class="text-base text-gray-600 leading-snug mt-0.5">나무의 기운</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 오늘의 기운 -->
+          <div class="rounded-2xl p-5 bg-stone-50 border border-stone-200/80">
+            <span class="text-sm font-bold text-stone-500">오늘 하루의 기운 (일진)</span>
+            <div class="flex items-center gap-3 mt-2">
+              <span id="today-element-badge" class="w-12 h-12 rounded-2xl flex items-center justify-center text-xl font-extrabold shrink-0">
+                화
+              </span>
+              <div>
+                <p id="today-pillar-text" class="text-lg font-extrabold text-gray-900">병인일</p>
+                <p id="today-element-desc" class="text-base text-gray-600 leading-snug mt-0.5">불의 기운</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 기운의 조화 쉬운 풀이 -->
+        <div class="bg-emerald-50/60 rounded-2xl p-5 border border-emerald-100">
+          <p id="harmony-title" class="text-lg font-extrabold text-emerald-900 mb-1.5">기운의 조화 설명</p>
+          <p id="harmony-desc" class="text-base sm:text-lg text-gray-700 leading-relaxed">
+            명리학 상생·비화·상극 풀이 문구가 표시됩니다.
+          </p>
+        </div>
+      </div>
+
+      <!-- 카테고리별 운세 전환 탭 -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-gray-100">
+        <div class="grid grid-cols-4 gap-2" role="tablist" aria-label="운세 항목 선택">
+          <button type="button" data-tab="all" class="tab-btn py-3 px-2 rounded-2xl text-base sm:text-lg font-extrabold bg-emerald-500 text-white shadow-sm transition cursor-pointer">
+            전체
+          </button>
+          <button type="button" data-tab="general" class="tab-btn py-3 px-2 rounded-2xl text-base sm:text-lg font-bold bg-gray-100 text-gray-700 hover:bg-gray-200 transition cursor-pointer">
+            총운
+          </button>
+          <button type="button" data-tab="health" class="tab-btn py-3 px-2 rounded-2xl text-base sm:text-lg font-bold bg-gray-100 text-gray-700 hover:bg-gray-200 transition cursor-pointer">
+            건강운
+          </button>
+          <button type="button" data-tab="wealth" class="tab-btn py-3 px-2 rounded-2xl text-base sm:text-lg font-bold bg-gray-100 text-gray-700 hover:bg-gray-200 transition cursor-pointer">
+            재물운
+          </button>
+        </div>
+      </div>
+
+      <!-- 카테고리별 운세 카드 목록 -->
+      <div class="space-y-5">
+        <!-- 총운 카드 -->
+        <article id="card-general" class="fortune-card bg-white rounded-3xl p-6 sm:p-7 shadow-md shadow-gray-200/70 border border-gray-100">
+          <div class="flex items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+                </svg>
+              </div>
+              <div>
+                <h3 class="text-xl sm:text-2xl font-extrabold text-gray-900">오늘의 총운</h3>
+                <p class="text-sm sm:text-base text-gray-500">하루 전체의 흐름</p>
+              </div>
+            </div>
+            <span id="score-general" class="px-4 py-1.5 rounded-full text-lg font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+              85점
+            </span>
+          </div>
+          <p id="text-general" class="text-lg text-gray-800 leading-relaxed">
+            총운 내용이 표시됩니다.
+          </p>
+        </article>
+
+        <!-- 건강운 카드 -->
+        <article id="card-health" class="fortune-card bg-white rounded-3xl p-6 sm:p-7 shadow-md shadow-gray-200/70 border border-gray-100">
+          <div class="flex items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+                </svg>
+              </div>
+              <div>
+                <h3 class="text-xl sm:text-2xl font-extrabold text-gray-900">오늘의 건강운</h3>
+                <p class="text-sm sm:text-base text-gray-500">몸과 마음의 컨디션</p>
+              </div>
+            </div>
+            <span id="score-health" class="px-4 py-1.5 rounded-full text-lg font-extrabold bg-sky-50 text-sky-700 border border-sky-200 shrink-0">
+              82점
+            </span>
+          </div>
+          <p id="text-health" class="text-lg text-gray-800 leading-relaxed">
+            건강운 내용이 표시됩니다.
+          </p>
+        </article>
+
+        <!-- 재물운 카드 -->
+        <article id="card-wealth" class="fortune-card bg-white rounded-3xl p-6 sm:p-7 shadow-md shadow-gray-200/70 border border-gray-100">
+          <div class="flex items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <div>
+                <h3 class="text-xl sm:text-2xl font-extrabold text-gray-900">오늘의 재물운</h3>
+                <p class="text-sm sm:text-base text-gray-500">소비와 저축, 금전 흐름</p>
+              </div>
+            </div>
+            <span id="score-wealth" class="px-4 py-1.5 rounded-full text-lg font-extrabold bg-amber-50 text-amber-800 border border-amber-200 shrink-0">
+              80점
+            </span>
+          </div>
+          <p id="text-wealth" class="text-lg text-gray-800 leading-relaxed">
+            재물운 내용이 표시됩니다.
+          </p>
+        </article>
+      </div>
+
+      <!-- ==================== 전용 강조 섹션 1: 오늘 조심해야 할 것 ==================== -->
+      <div class="bg-gradient-to-br from-orange-50 to-rose-50 rounded-3xl p-6 sm:p-7 border-2 border-orange-200/80 shadow-sm space-y-4">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-orange-500 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-xl sm:text-2xl font-extrabold text-orange-950">오늘 조심해야 할 것</h3>
+            <p class="text-base text-orange-800/80">미리 알아두면 하루가 훨씬 편안해져요</p>
+          </div>
+        </div>
+        <ul id="caution-list" class="space-y-3 pt-1">
+          <!-- 자바스크립트로 3가지 주의사항 삽입 -->
+        </ul>
+      </div>
+
+      <!-- ==================== 전용 강조 섹션 2: 오늘 주목해야 할 것 ==================== -->
+      <div class="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-3xl p-6 sm:p-7 border-2 border-emerald-200/90 shadow-sm space-y-5">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-xl sm:text-2xl font-extrabold text-emerald-950">오늘 주목해야 할 것</h3>
+            <p class="text-base text-emerald-800/80">놓치지 말아야 할 기회와 행운의 열쇠예요</p>
+          </div>
+        </div>
+
+        <!-- 오늘의 주목 포인트 -->
+        <div class="bg-white/85 rounded-2xl p-5 border border-emerald-200/70">
+          <p class="text-sm font-bold text-emerald-700 mb-1">오늘 꼭 챙겨야 할 포인트</p>
+          <p id="focus-opportunity" class="text-lg font-bold text-gray-900 leading-relaxed">
+            주목할 기회가 여기에 표시됩니다.
+          </p>
+        </div>
+
+        <!-- 행운의 색깔, 숫자, 시간대 -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="bg-white/90 rounded-2xl p-4 border border-emerald-200/70 flex flex-col justify-between">
+            <span class="text-sm font-bold text-emerald-700">행운의 색깔</span>
+            <div class="flex items-center gap-2.5 mt-2">
+              <span id="lucky-color-dot" class="w-6 h-6 rounded-full border border-black/10 shrink-0 shadow-inner"></span>
+              <span id="lucky-color-name" class="text-lg font-extrabold text-gray-900">연두색</span>
+            </div>
+          </div>
+          <div class="bg-white/90 rounded-2xl p-4 border border-emerald-200/70 flex flex-col justify-between">
+            <span class="text-sm font-bold text-emerald-700">행운의 숫자</span>
+            <p id="lucky-number" class="text-xl font-extrabold text-gray-900 mt-2">3, 8</p>
+          </div>
+          <div class="bg-white/90 rounded-2xl p-4 border border-emerald-200/70 flex flex-col justify-between">
+            <span class="text-sm font-bold text-emerald-700">행운의 시간대</span>
+            <p id="lucky-time" class="text-lg font-extrabold text-gray-900 mt-2">오후 2시 ~ 4시</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 하단 직관적인 버튼 영역 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
+        <button
+          type="button"
+          id="btn-copy"
+          class="w-full py-4.5 py-4 px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 active:scale-[0.99] text-white text-lg sm:text-xl font-extrabold shadow-md shadow-emerald-500/25 transition flex items-center justify-center gap-2.5 cursor-pointer"
+        >
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" />
+          </svg>
+          <span>운세 내용 복사하기</span>
+        </button>
+
+        <button
+          type="button"
+          id="btn-reset"
+          class="w-full py-4 px-5 rounded-2xl bg-white hover:bg-gray-100 active:scale-[0.99] text-gray-800 border-2 border-gray-200 text-lg sm:text-xl font-extrabold shadow-sm transition flex items-center justify-center gap-2.5 cursor-pointer"
+        >
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+          </svg>
+          <span>다시 입력하기</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 하단 푸터 -->
+  <footer class="w-full py-6 px-5 text-center text-sm sm:text-base text-gray-500 border-t border-gray-200/70 bg-white/60 mt-8">
+    <p>오늘의 운세는 명리학의 오행 원리를 참고해 하루를 가볍게 돌아보는 안내 서비스예요.</p>
+    <p class="mt-1 text-gray-400">기분 좋은 하루의 작은 나침반으로 활용해 보세요.</p>
+  </footer>
+
+  <!-- 하단 토스트 알림창 (alert 대체) -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-7 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 pointer-events-none z-50 bg-gray-900 text-white px-6 py-4 rounded-2xl shadow-xl text-base sm:text-lg font-bold transition-all duration-300 max-w-[90vw] text-center"
+  >
+    알림 문구
+  </div>
+
+  <!-- 클립보드 복사용 숨김 텍스트 영역 -->
+  <textarea id="copy-helper" class="fixed -left-[9999px] top-0 opacity-0" aria-hidden="true"></textarea>
+
+  <script>
+    /**
+     * 명리학 기반 오늘의 운세 웹앱 스크립트
+     * - 60갑자(천간·지지) 및 오행(목·화·토·금·수) 계산
+     * - 상생·비화·상극 관계 기반 조건별 + 시드 기반 일관된 운세 산출
+     * - 100% 한국어 안내 및 접근성/반응형 상호작용 구현
+     */
+
+    // =========================================================================
+    // 1. 명리학 기초 데이터 (천간, 지지, 오행, 쉬운 풀이)
+    // =========================================================================
+    const HEAVENLY_STEMS = ['갑', '을', '병', '정', '무', '기', '경', '신', '임', '계'];
+    const EARTHLY_BRANCHES = ['자', '축', '인', '묘', '진', '사', '오', '미', '신', '유', '술', '해'];
+
+    // 천간별 오행 매핑 (0:목, 1:화, 2:토, 3:금, 4:수)
+    const STEM_TO_ELEMENT = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4];
+
+    // 12시진 이름 (한국어 표기)
+    const TIME_LABELS = [
+      '자시 (밤 11시 30분 ~ 새벽 1시 29분)',
+      '축시 (새벽 1시 30분 ~ 새벽 3시 29분)',
+      '인시 (새벽 3시 30분 ~ 새벽 5시 29분)',
+      '묘시 (새벽 5시 30분 ~ 아침 7시 29분)',
+      '진시 (아침 7시 30분 ~ 오전 9시 29분)',
+      '사시 (오전 9시 30분 ~ 오전 11시 29분)',
+      '오시 (오전 11시 30분 ~ 오후 1시 29분)',
+      '미시 (오후 1시 30분 ~ 오후 3시 29분)',
+      '신시 (오후 3시 30분 ~ 오후 5시 29분)',
+      '유시 (오후 5시 30분 ~ 저녁 7시 29분)',
+      '술시 (저녁 7시 30분 ~ 밤 9시 29분)',
+      '해시 (밤 9시 30분 ~ 밤 11시 29분)'
+    ];
+
+    // 오행별 쉬운 설명과 배지 색상, 행운의 색/숫자 정보
+    const ELEMENTS = [
+      {
+        key: '목',
+        shortName: '나무의 기운(목)',
+        desc: '싱그럽게 뻗어나가는 나무의 기운(목)',
+        badgeClass: 'bg-emerald-100 text-emerald-800 border border-emerald-200',
+        luckyColors: [
+          { name: '산뜻한 연두색', hex: '#4ade80' },
+          { name: '싱그러운 초록색', hex: '#16a34a' },
+          { name: '부드러운 민트색', hex: '#2dd4bf' }
+        ],
+        luckyNumbers: ['3, 8', '3, 7', '2, 8']
+      },
+      {
+        key: '화',
+        shortName: '불의 기운(화)',
+        desc: '따뜻하고 활기찬 불의 기운(화)',
+        badgeClass: 'bg-rose-100 text-rose-800 border border-rose-200',
+        luckyColors: [
+          { name: '따뜻한 산호색', hex: '#fb7185' },
+          { name: '포근한 주황색', hex: '#fb923c' },
+          { name: '은은한 연분홍색', hex: '#f472b6' }
+        ],
+        luckyNumbers: ['2, 7', '2, 9', '5, 7']
+      },
+      {
+        key: '토',
+        shortName: '흙의 기운(토)',
+        desc: '든든하게 중심을 잡는 흙의 기운(토)',
+        badgeClass: 'bg-amber-100 text-amber-900 border border-amber-200',
+        luckyColors: [
+          { name: '포근한 노란색', hex: '#facc15' },
+          { name: '따스한 베이지색', hex: '#d6c29f' },
+          { name: '부드러운 황토색', hex: '#d97706' }
+        ],
+        luckyNumbers: ['5, 10', '5, 8', '4, 10']
+      },
+      {
+        key: '금',
+        shortName: '쇠의 기운(금)',
+        desc: '생각을 또렷하게 정리하는 쇠의 기운(금)',
+        badgeClass: 'bg-slate-200 text-slate-800 border border-slate-300',
+        luckyColors: [
+          { name: '깔끔한 흰색', hex: '#f8fafc' },
+          { name: '세련된 은회색', hex: '#94a3b8' },
+          { name: '차분한 아이보리색', hex: '#fef3c7' }
+        ],
+        luckyNumbers: ['4, 9', '4, 6', '1, 9']
+      },
+      {
+        key: '수',
+        shortName: '물의 기운(수)',
+        desc: '유연하고 지혜롭게 흐르는 물의 기운(수)',
+        badgeClass: 'bg-sky-100 text-sky-900 border border-sky-200',
+        luckyColors: [
+          { name: '시원한 하늘색', hex: '#38bdf8' },
+          { name: '깊은 남색', hex: '#1e3a8a' },
+          { name: '차분한 청록색', hex: '#0d9488' }
+        ],
+        luckyNumbers: ['1, 6', '1, 4', '6, 9']
+      }
+    ];
+
+    // =========================================================================
+    // 2. 오행 관계별(비화·상생·상극) 네이버 운세 스타일 문구 풀
+    // =========================================================================
+    // 관계 코드:
+    // 0: 비화 (나와 같은 기운)
+    // 1: 식상 (내가 오늘의 기운을 돕는 상생)
+    // 2: 재성 (내가 오늘의 기운을 이끄는 상극)
+    // 3: 관성 (오늘의 기운이 나를 다듬는 상극)
+    // 4: 인성 (오늘의 기운이 나를 돕는 상생)
+    const RELATION_INFO = {
+      0: {
+        badge: '나와 닮은 비화의 날',
+        title: '나와 같은 기운이 만나 자신감이 커지는 날이에요',
+        desc: '타고난 나의 기운과 오늘의 기운이 서로 같아 마음이 든든해지는 흐름이에요. 평소 망설이던 일에 주체적으로 한 걸음 내디뎌 보기 좋아요.',
+        baseScore: 84,
+        headlines: [
+          '내 생각대로 뚝심 있게 밀고 나가면 좋은 흐름이 이어져요.',
+          '주변 눈치보다 나의 리듬을 지킬 때 하루가 한결 가벼워져요.',
+          '비슷한 마음을 가진 사람과 반가운 대화가 오가는 날이에요.'
+        ],
+        general: [
+          '오늘은 평소보다 판단력이 또렷해지고 스스로에 대한 믿음이 단단해지는 하루가 되겠어요. 남들과 속도를 비교하기보다 내가 세운 계획대로 차근차근 움직여 보세요. 오후로 갈수록 작은 성취감이 쌓이면서 기분 좋은 마무리를 하실 수 있어요.',
+          '자신만의 색깔이 자연스럽게 드러나는 날이에요. 평소 미뤄두었던 개인적인 정리나 공부를 시작해 보시면 생각보다 수월하게 풀릴 거예요. 다만 내 의견만 앞세우기보다 가까운 사람의 말에도 귀를 기울이면 더 큰 도움이 돌아와요.',
+          '마음이 흔들리지 않고 중심이 잘 잡히는 하루예요. 중요한 결정이 있다면 오전 중에 차분히 메모하며 정리해 보세요. 뜻이 통하는 친구나 동료와 짧은 안부를 나누는 것만으로도 큰 에너지를 얻을 수 있겠어요.'
+        ]
+      },
+      1: {
+        badge: '재능이 피어나는 상생의 날',
+        title: '나의 기운이 바깥으로 멋지게 뻗어나가는 날이에요',
+        desc: '내가 가진 좋은 기운이 오늘의 기운을 부드럽게 돕는 상생의 흐름이에요. 아이디어가 잘 떠오르고, 말과 행동에 생기가 도는 하루가 될 거예요.',
+        baseScore: 88,
+        headlines: [
+          '반짝이는 생각이 떠오르고 일의 재미를 느끼는 하루예요.',
+          '먼저 다정하게 건넨 한마디가 기분 좋은 인연으로 돌아와요.',
+          '가벼운 움직임 속에서 뜻밖의 보람을 발견하게 돼요.'
+        ],
+        general: [
+          '표현력과 집중력이 살아나는 기분 좋은 하루가 되겠어요. 머릿속으로만 고민하던 일이 있다면 오늘 가볍게 첫 단추를 끼워 보세요. 작은 시도라도 주변에서 따뜻한 응원을 받기 쉬우니 주저하지 말고 마음을 열어 보셔도 좋아요.',
+          '활동적인 흐름이 들어와 있어 가만히 있기보다 몸을 조금 움직일수록 운이 트이는 날이에요. 새로운 정보를 찾아보거나 배워보고 싶었던 분야를 탐색해 보세요. 저녁 무렵에는 오늘 하루를 알차게 보냈다는 뿌듯함이 찾아올 거예요.',
+          '주변 분위기를 밝게 만드는 힘이 커지는 날이에요. 어려운 부탁이나 어색한 대화가 있다면 오늘 부드럽게 풀어보시는 걸 권해 드려요. 솔직하고 담백한 태도가 상대방의 마음을 편안하게 열어 줄 거예요.'
+        ]
+      },
+      2: {
+        badge: '결실을 이끄는 도전의 날',
+        title: '내가 주도적으로 흐름을 이끌어 결과를 만드는 날이에요',
+        desc: '나의 기운이 오늘의 기운을 능동적으로 다스리는 흐름이에요. 목표 의식이 뚜렷해지고, 실속 있는 성과를 챙기기 좋은 하루예요.',
+        baseScore: 86,
+        headlines: [
+          '꼼꼼하게 챙긴 작은 습관이 알찬 보람으로 돌아오는 날이에요.',
+          '할 일을 우선순위대로 정리하면 시간 여유가 넉넉해져요.',
+          '현실적인 감각이 빛나 실속 있는 선택을 하게 돼요.'
+        ],
+        general: [
+          '오늘은 막연한 기대보다 눈앞의 할 일을 하나씩 해결할 때 큰 만족감이 따라오는 하루예요. 해야 할 일을 세 가지 정도만 적어두고 차례대로 지워 나가 보세요. 차분히 손에 잡히는 결과를 만들다 보면 주변의 신뢰도 자연스럽게 높아질 거예요.',
+          '실용적인 감각이 좋아지는 날이라 크고 작은 선택에서 손해 볼 일이 적겠어요. 다만 한 번에 너무 많은 일을 처리하려 들면 금세 지칠 수 있으니, 중간중간 짧은 휴식을 꼭 챙겨 주세요. 여유를 잃지 않으면 원하는 방향대로 흘러가요.',
+          '목표를 향해 성실하게 걸어가는 모습 자체가 빛나는 하루가 되겠어요. 그동안 묵묵히 쌓아온 노력이 작은 칭찬이나 좋은 소식으로 이어질 수 있어요. 오늘만큼은 스스로에게도 "잘하고 있어"라고 따뜻하게 말해 주세요.'
+        ]
+      },
+      3: {
+        badge: '차분히 다듬는 성장의 날',
+        title: '조금 신중하게 움직이면 내실이 단단해지는 날이에요',
+        desc: '오늘의 기운이 나를 바르게 다듬어 주는 흐름이에요. 서두르기보다 기본을 지키고 한 템포 쉬어가면 오히려 실수를 줄이고 멋지게 성장할 수 있어요.',
+        baseScore: 76,
+        headlines: [
+          '서두르지 않고 한 번 더 확인하면 실수 없이 편안한 하루예요.',
+          '잠시 숨을 고르며 내 페이스를 지키는 지혜가 필요한 날이에요.',
+          '작은 약속을 성실히 지키는 태도가 든든한 믿음이 되어줘요.'
+        ],
+        general: [
+          '오늘은 속도를 내기보다 정확하게 한 걸음씩 나아가는 편이 훨씬 유리한 하루예요. 예상치 못한 일정 변경이 생기더라도 당황하지 말고 차분하게 대처해 보세요. 유연하게 마음을 먹으면 작은 변수도 금세 지나가고 오히려 좋은 경험이 될 거예요.',
+          '책임감이 커져 평소보다 조금 긴장할 수 있는 날이에요. 완벽하게 해내야 한다는 부담은 잠시 내려놓고, 지금 할 수 있는 만큼만 성실히 해내자는 마음으로 임해 보세요. 오후 늦게부터는 마음이 한결 느긋해질 거예요.',
+          '주변의 조언 속에 뜻밖의 힌트가 숨어 있는 하루가 되겠어요. 혼자서 끙끙 앓기보다 믿을 만한 사람에게 가볍게 의견을 물어보세요. 정돈된 태도로 하루를 보내면 내일을 위한 든든한 발판이 마련될 거예요.'
+        ]
+      },
+      4: {
+        badge: '도움이 찾아오는 상생의 날',
+        title: '오늘의 기운이 나를 따뜻하게 북돋아 주는 날이에요',
+        desc: '오늘의 기운이 나의 기운을 부드럽게 채워주는 상생의 흐름이에요. 마음이 안정되고, 주변의 배려나 기분 좋은 행운이 자연스럽게 따라오는 날이에요.',
+        baseScore: 91,
+        headlines: [
+          '마음이 포근하게 채워지고 순탄하게 풀리는 기분 좋은 하루예요.',
+          '고민하던 일에 반가운 해결책이나 따뜻한 도움이 찾아와요.',
+          '배움과 휴식이 조화롭게 어우러져 에너지가 충전되는 날이에요.'
+        ],
+        general: [
+          '마음에 여유가 생기고 주변의 흐름이 부드럽게 맞춰지는 참 기분 좋은 하루예요. 그동안 신경 쓰였던 일이 있다면 오늘 자연스럽게 실마리가 보이기 시작할 거예요. 감사한 마음이 드는 사람에게 짧은 안부 문자를 보내시면 행운이 배로 커져요.',
+          '새로운 지식을 익히거나 차분히 계획을 세우기에 더없이 좋은 날이에요. 머리가 맑아 이해력이 높아지니 미뤄둔 책이나 강의를 가볍게 펼쳐 보세요. 주변 사람들의 친절을 기분 좋게 받아들이며 하루를 누려 보셔도 좋겠어요.',
+          '특별히 애쓰지 않아도 일이 순리대로 흘러가는 편안한 하루가 되겠어요. 나만의 작은 휴식 시간을 챙기면서 마음의 배터리를 넉넉히 충전해 두세요. 오늘 채워둔 좋은 기운이 이번 주 내내 든든한 힘이 되어 줄 거예요.'
+        ]
+      }
+    };
+
+    // 20대 일상에 맞춘 건강운 문구 풀
+    const HEALTH_POOL = [
+      '어깨와 목에 은근히 힘이 들어가기 쉬운 날이에요. 스마트폰이나 화면을 50분 보셨다면 5분쯤은 고개를 천천히 돌리며 스트레칭을 해 보세요. 따뜻한 물 한 잔을 자주 마시면 오후 피로가 훨씬 덜할 거예요.',
+      '전반적인 컨디션이 무난하지만 수면 리듬이 흐트러지지 않게 챙겨 주시면 좋아요. 늦은 밤까지 화면을 보기보다 평소보다 20분만 일찍 잠자리에 들어 보세요. 내일 아침 몸이 한결 가벼워질 거예요.',
+      '가벼운 산책이 보약이 되는 하루예요. 점심 식사 후 10분에서 15분 정도 바깥 공기를 쐬며 천천히 걸어 보세요. 답답했던 머리가 맑아지고 소화도 한결 편안해질 거예요.',
+      '카페인이나 달달한 음료로 피로를 버티기보다 제때 든든한 식사를 챙기는 게 중요해요. 바쁘더라도 끼니를 거르지 마시고, 따뜻한 국물이나 신선한 채소를 곁들이면 체력이 금세 회복될 거예요.',
+      '눈의 피로가 쌓이기 쉬운 흐름이니 중간중간 먼 곳을 바라보며 눈을 쉬게 해 주세요. 미지근한 물로 세수하거나 따뜻한 수건을 눈 위에 잠시 올려두면 긴장이 부드럽게 풀릴 거예요.',
+      '몸의 에너지가 좋은 편이라 가벼운 실내 운동이나 요가를 해 보기에 딱 좋아요. 무리해서 땀을 빼기보다 기분 좋게 몸을 깨우는 정도로 움직이시면 스트레스까지 싹 날아갈 거예요.'
+    ];
+
+    // 실용적인 재물운 문구 풀
+    const WEALTH_POOL = [
+      '큰 지출은 없지만 소소한 간식이나 배달비처럼 작은 돈이 슬쩍 빠져나가기 쉬운 날이에요. 결제 버튼을 누르기 전에 "지금 꼭 필요한가?" 하고 딱 세 초만 생각해 보시면 알뜰하게 지키실 수 있어요.',
+      '계획적인 소비가 빛을 발하는 하루예요. 장바구니에 담아둔 물건이 있다면 오늘은 바로 사지 말고 하루만 더 지켜보세요. 꼭 필요한 혜택이나 할인 정보를 뜻밖의 곳에서 발견할 수도 있어요.',
+      '재물 흐름이 안정적이라 가계부나 통장 내역을 가볍게 점검해 보기 좋아요. 안 쓰는 구독 서비스나 중복 지출이 없는지 살펴보시면 생각보다 쏠쏠한 여유 자금을 찾아내실 수 있을 거예요.',
+      '기분 전환을 위한 작은 소비는 괜찮지만, 남을 의식해 무리하게 지갑을 여는 건 피해 주세요. 오늘은 소박하지만 만족도가 높은 선택을 할수록 재물운이 더욱 단단해져요.',
+      '작은 행운이 스며드는 날이라 포인트 적립이나 쿠폰, 소소한 환급처럼 기분 좋은 알뜰 혜택을 챙기기 좋아요. 평소 놓쳤던 적립금이 있는지 가볍게 확인해 보시는 것도 추천해 드려요.',
+      '저축이나 미래를 위한 작은 계획을 세우기에 좋은 기운이 흐르고 있어요. 오늘 하루 아낀 커피 한 잔 값이라도 따로 모아두는 작은 습관을 시작해 보시면 앞으로의 금전 흐름에 좋은 밑거름이 될 거예요.'
+    ];
+
+    // 오늘 조심해야 할 것 문구 풀 (조합하여 3가지 출력)
+    const CAUTION_POOL = [
+      '피곤할 때 무심코 나오는 짧은 말투가 오해를 부를 수 있어요. 대답하기 전에 한 박자만 쉬어 보세요.',
+      '충동적인 온라인 쇼핑이나 늦은 밤 야식 유혹은 잠시만 미뤄두시는 게 좋아요.',
+      '일정이나 약속 시간을 대충 기억했다가 헷갈릴 수 있으니 메모장에 한 번 더 확인해 두세요.',
+      '남의 SNS나 소식과 나를 비교하며 괜히 기운 빠지지 마세요. 나만의 속도가 가장 정확해요.',
+      '급하게 서두르다 작은 소지품(이어폰, 카드, 우산 등)을 깜빡할 수 있으니 나갈 때 한 번 더 챙겨 보세요.',
+      '모든 부탁을 다 들어주려다 내 시간을 놓칠 수 있어요. 어려울 땐 부드럽게 거절해도 괜찮아요.',
+      '오래 앉아 구부정한 자세로 있으면 목과 허리가 뻐근해져요. 한 시간에 한 번은 꼭 기지개를 켜 주세요.',
+      '확실하지 않은 소문이나 자극적인 이야기에 마음을 쓰기보다 내가 확인한 사실에만 집중해 보세요.'
+    ];
+
+    // 오늘 주목해야 할 기회 문구 풀
+    const FOCUS_OPPORTUNITY_POOL = [
+      '평소 연락이 뜸했던 지인이나 친구에게서 반가운 소식이 올 수 있어요. 먼저 가벼운 안부를 건네 보셔도 좋아요.',
+      '오늘 문득 떠오른 아이디어나 배워보고 싶은 주제가 있다면 꼭 메모해 두세요. 머지않아 유용하게 쓰일 거예요.',
+      '오후 시간대에 집중력이 확 올라가요. 미뤄두었던 중요한 과제나 정리를 이때 처리하면 깔끔하게 끝낼 수 있어요.',
+      '새로운 정보나 유용한 생활 팁을 우연히 접하게 될 흐름이에요. 호기심을 가지고 살펴보면 큰 도움이 돼요.',
+      '작은 칭찬 한마디가 주변 관계를 훨씬 따뜻하게 바꿔줘요. 오늘 만나는 사람에게 고마움을 표현해 보세요.',
+      '책상이나 가방 속을 5분만 깔끔하게 정돈해 보세요. 공간이 정리되면서 막혀 있던 생각도 술술 풀릴 거예요.'
+    ];
+
+    // 행운의 시간대 풀
+    const LUCKY_TIME_POOL = [
+      '오전 9시 ~ 11시',
+      '오전 11시 ~ 오후 1시',
+      '오후 1시 ~ 3시',
+      '오후 2시 ~ 4시',
+      '오후 4시 ~ 6시',
+      '저녁 7시 ~ 9시'
+    ];
+
+    // =========================================================================
+    // 3. 명리학 60갑자 계산 및 시드 기반 난수 유틸리티
+    // =========================================================================
+
+    /**
+     * 양력 날짜(년, 월, 일)를 기준으로 60갑자 인덱스(0~59) 계산
+     * 기준일: 1900년 1월 1일 = 갑술일 (인덱스 10)
+     * (검증: 2024년 1월 1일은 45,290일 경과 -> (10 + 45290) % 60 = 0, 즉 갑자일)
+     */
+    function getGapjaIndexFromSolarDate(year, month, day) {
+      const baseUtc = Date.UTC(1900, 0, 1);
+      const targetUtc = Date.UTC(year, month - 1, day);
+      const diffDays = Math.floor((targetUtc - baseUtc) / (1000 * 60 * 60 * 24));
+      return ((10 + diffDays) % 60 + 60) % 60;
+    }
+
+    /**
+     * 60갑자 인덱스를 천간·지지·오행 정보 객체로 변환
+     */
+    function parseGapja(index) {
+      const stemIdx = index % 10;
+      const branchIdx = index % 12;
+      const elementIdx = STEM_TO_ELEMENT[stemIdx];
+      return {
+        index,
+        stemIdx,
+        branchIdx,
+        stem: HEAVENLY_STEMS[stemIdx],
+        branch: EARTHLY_BRANCHES[branchIdx],
+        name: HEAVENLY_STEMS[stemIdx] + EARTHLY_BRANCHES[branchIdx],
+        elementIdx,
+        element: ELEMENTS[elementIdx]
+      };
+    }
+
+    /**
+     * 두 오행 간의 관계 계산 (0:비화, 1:내가 돕는 상생, 2:내가 이끄는 상극, 3:나를 다듬는 상극, 4:나를 돕는 상생)
+     */
+    function getElementRelation(myEl, todayEl) {
+      return (todayEl - myEl + 5) % 5;
+    }
+
+    /**
+     * 문자열을 숫자 해시(시드)로 변환하여 같은 날·같은 입력에 일관된 결과 보장
+     */
+    function hashString(str) {
+      let hash = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        hash ^= str.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      return hash >>> 0;
+    }
+
+    /**
+     * 시드 기반 의사 난수 생성기 (0 이상 1 미만)
+     */
+    function createSeededRandom(seed) {
+      let state = seed >>> 0;
+      return function () {
+        state = (state + 0x6D2B79F5) >>> 0;
+        let t = Math.imul(state ^ (state >>> 15), 1 | state);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    /**
+     * 한국어 날짜 포맷 반환 (예: 2026년 11월 28일 토요일)
+     */
+    function formatKoreanDate(dateObj) {
+      const weekdays = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+      const y = dateObj.getFullYear();
+      const m = dateObj.getMonth() + 1;
+      const d = dateObj.getDate();
+      const w = weekdays[dateObj.getDay()];
+      return {
+        full: `${y}년 ${m}월 ${d}일 ${w}`,
+        short: `${m}월 ${d}일 (${w.charAt(0)})`,
+        key: `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+      };
+    }
+
+    // =========================================================================
+    // 4. 화면 상태 관리 및 초기화
+    // =========================================================================
+    let selectedCalendar = 'solar'; // 'solar' | 'lunar'
+    let latestFortuneSummaryText = ''; // 복사하기 기능용 텍스트 저장
+    let toastTimer = null;
+
+    const today = new Date();
+    const todayFormatted = formatKoreanDate(today);
+
+    // DOM 요소 참조
+    const headerDateEl = document.getElementById('header-date');
+    const inputSection = document.getElementById('input-section');
+    const resultSection = document.getElementById('result-section');
+    const fortuneForm = document.getElementById('fortune-form');
+    const formErrorEl = document.getElementById('form-error');
+    const formErrorTextEl = document.getElementById('form-error-text');
+
+    const userNameInput = document.getElementById('user-name');
+    const birthYearSelect = document.getElementById('birth-year');
+    const birthMonthSelect = document.getElementById('birth-month');
+    const birthDaySelect = document.getElementById('birth-day');
+    const birthTimeSelect = document.getElementById('birth-time');
+
+    const calButtons = document.querySelectorAll('.cal-btn');
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    const toastEl = document.getElementById('toast');
+
+    /**
+     * 토스트 알림 표시 (alert 사용 금지 준수)
+     */
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.add('toast-visible');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove('toast-visible');
+      }, 2800);
+    }
+
+    /**
+     * 입력 오류 표시 및 숨김
+     */
+    function showFormError(message) {
+      formErrorTextEl.textContent = message;
+      formErrorEl.classList.remove('hidden');
+      formErrorEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function hideFormError() {
+      formErrorEl.classList.add('hidden');
+    }
+
+    /**
+     * 연/월/일 드롭다운 초기화 (20대 학습자가 고르기 편하게 2000년 기본 선택)
+     */
+    function initDateDropdowns() {
+      const currentYear = today.getFullYear();
+
+      // 연도 채우기 (1950년 ~ 현재 연도 - 10년)
+      for (let y = currentYear - 10; y >= 1950; y--) {
+        const option = document.createElement('option');
+        option.value = y;
+        option.textContent = `${y}년`;
+        if (y === 2000) option.selected = true;
+        birthYearSelect.appendChild(option);
+      }
+
+      // 월 채우기 (1월 ~ 12월)
+      for (let m = 1; m <= 12; m++) {
+        const option = document.createElement('option');
+        option.value = m;
+        option.textContent = `${m}월`;
+        if (m === 5) option.selected = true;
+        birthMonthSelect.appendChild(option);
+      }
+
+      updateDayOptions(15);
+    }
+
+    /**
+     * 선택된 연도와 월에 맞춰 일(Day) 목록 자동 갱신
+     */
+    function updateDayOptions(preferredDay) {
+      const year = parseInt(birthYearSelect.value, 10) || 2000;
+      const month = parseInt(birthMonthSelect.value, 10) || 1;
+      const maxDays = new Date(year, month, 0).getDate();
+      const prevSelected = preferredDay || parseInt(birthDaySelect.value, 10) || 1;
+      const safeDay = Math.min(prevSelected, maxDays);
+
+      birthDaySelect.innerHTML = '';
+      for (let d = 1; d <= maxDays; d++) {
+        const option = document.createElement('option');
+        option.value = d;
+        option.textContent = `${d}일`;
+        if (d === safeDay) option.selected = true;
+        birthDaySelect.appendChild(option);
+      }
+    }
+
+    // =========================================================================
+    // 5. 운세 계산 및 결과 화면 렌더링
+    // =========================================================================
+
+    function calculateAndRenderFortune(userName, calType, year, month, day, timeVal) {
+      try {
+        // 1) 오늘 날짜의 일진(60갑자) 계산
+        const todayGapjaIdx = getGapjaIndexFromSolarDate(
+          today.getFullYear(),
+          today.getMonth() + 1,
+          today.getDate()
+        );
+        const todayGapja = parseGapja(todayGapjaIdx);
+
+        // 2) 사용자 태어난 날의 일주(60갑자) 계산
+        // 음력 선택 시 평균 음양력 차이(약 30일 보정)를 반영해 기운을 산출
+        let effectiveDate = new Date(year, month - 1, day);
+        if (calType === 'lunar') {
+          effectiveDate.setDate(effectiveDate.getDate() + 29);
+        }
+        const userGapjaIdx = getGapjaIndexFromSolarDate(
+          effectiveDate.getFullYear(),
+          effectiveDate.getMonth() + 1,
+          effectiveDate.getDate()
+        );
+        const userGapja = parseGapja(userGapjaIdx);
+
+        // 3) 오행 관계 계산 (비화/상생/상극)
+        const relationCode = getElementRelation(userGapja.elementIdx, todayGapja.elementIdx);
+        const relInfo = RELATION_INFO[relationCode];
+
+        // 4) 시드 기반 일관된 난수 생성 (이름 + 생년월일 + 양음력 + 시간 + 오늘날짜)
+        const seedSource = `${userName}|${calType}|${year}-${month}-${day}|${timeVal}|${todayFormatted.key}`;
+        const rand = createSeededRandom(hashString(seedSource));
+
+        // 태어난 시간 보너스/보정 (시간을 알면 미세한 기운 흐름 반영)
+        let timeBonus = 0;
+        if (timeVal !== 'unknown') {
+          const tIdx = parseInt(timeVal, 10);
+          // 지지 육합/삼합 느낌의 가벼운 기운 보정 (-2 ~ +4점)
+          timeBonus = ((tIdx + todayGapja.branchIdx) % 7) - 2;
+        }
+
+        // 점수 계산 (범위: 65 ~ 98점 사이로 따뜻하고 현실감 있게 구성)
+        const clampScore = (val) => Math.max(65, Math.min(98, Math.round(val)));
+        const generalScore = clampScore(relInfo.baseScore + (rand() * 10 - 4) + timeBonus);
+        const healthScore = clampScore(78 + (rand() * 18) + (relationCode === 4 ? 3 : 0));
+        const wealthScore = clampScore(76 + (rand() * 20) + (relationCode === 2 ? 4 : 0));
+        const totalScore = clampScore((generalScore * 0.5) + (healthScore * 0.25) + (wealthScore * 0.25));
+
+        // 5) 문구 선택
+        const pick = (arr) => arr[Math.floor(rand() * arr.length)];
+        const headline = pick(relInfo.headlines);
+        const generalText = pick(relInfo.general);
+        const healthText = pick(HEALTH_POOL);
+        const wealthText = pick(WEALTH_POOL);
+        const focusOpportunity = pick(FOCUS_OPPORTUNITY_POOL);
+
+        // 오늘 조심해야 할 것 3가지 중복 없이 뽑기
+        const cautionPoolCopy = [...CAUTION_POOL];
+        const selectedCautions = [];
+        for (let i = 0; i < 3; i++) {
+          const idx = Math.floor(rand() * cautionPoolCopy.length);
+          selectedCautions.push(cautionPoolCopy.splice(idx, 1)[0]);
+        }
+
+        // 행운 요소 선택 (나를 돕는 오행 또는 나의 오행 기준)
+        const helpfulElementIdx = (userGapja.elementIdx + 4) % 5; // 인성(나를 돕는 오행)
+        const luckyElement = rand() > 0.45 ? ELEMENTS[helpfulElementIdx] : userGapja.element;
+        const luckyColor = pick(luckyElement.luckyColors);
+        const luckyNumber = pick(luckyElement.luckyNumbers);
+        const luckyTime = pick(LUCKY_TIME_POOL);
+
+        // 점수별 한 줄 코멘트
+        let scoreComment = '';
+        if (totalScore >= 90) {
+          scoreComment = '오늘의 흐름이 아주 매끄럽고 밝아요. 기분 좋은 자신감을 가지고 하루를 시작해 보세요!';
+        } else if (totalScore >= 82) {
+          scoreComment = '전반적으로 안정적이고 보람찬 하루가 될 거예요. 작은 계획부터 차근차근 실천해 보세요.';
+        } else if (totalScore >= 75) {
+          scoreComment = '무난하고 차분한 흐름이에요. 서두르지 않고 내 페이스를 지키면 편안하게 하루를 보낼 수 있어요.';
+        } else {
+          scoreComment = '잠시 숨을 고르며 나를 돌보기 좋은 날이에요. 무리하지 말고 여유 있게 움직여 보세요.';
+        }
+
+        // 6) 화면에 결과 채워 넣기
+        const calText = calType === 'solar' ? '양력' : '음력';
+        const timeText = timeVal === 'unknown' ? '태어난 시간 미입력' : TIME_LABELS[parseInt(timeVal, 10)].split(' ')[0];
+
+        document.getElementById('res-date-badge').textContent = `${todayFormatted.full} · ${todayGapja.name}일`;
+        document.getElementById('res-harmony-badge').textContent = relInfo.badge;
+        document.getElementById('res-greeting').textContent = `${userName} 님의 오늘의 운세`;
+        document.getElementById('res-subinfo').textContent = `${calText} ${year}년 ${month}월 ${day}일생 · ${timeText}`;
+
+        document.getElementById('res-headline').textContent = headline;
+        document.getElementById('res-total-score').textContent = totalScore;
+        document.getElementById('res-score-comment').textContent = scoreComment;
+
+        // 명리학 기운 카드 채우기
+        const myBadge = document.getElementById('my-element-badge');
+        myBadge.textContent = userGapja.element.key;
+        myBadge.className = `w-12 h-12 rounded-2xl flex items-center justify-center text-xl font-extrabold shrink-0 ${userGapja.element.badgeClass}`;
+        document.getElementById('my-pillar-text').textContent = `${userGapja.name}일주 (${userGapja.stem} 일간)`;
+        document.getElementById('my-element-desc').textContent = userGapja.element.desc;
+
+        const todayBadge = document.getElementById('today-element-badge');
+        todayBadge.textContent = todayGapja.element.key;
+        todayBadge.className = `w-12 h-12 rounded-2xl flex items-center justify-center text-xl font-extrabold shrink-0 ${todayGapja.element.badgeClass}`;
+        document.getElementById('today-pillar-text').textContent = `${todayGapja.name}일 (${todayGapja.stem} 일진)`;
+        document.getElementById('today-element-desc').textContent = todayGapja.element.desc;
+
+        document.getElementById('harmony-title').textContent = relInfo.title;
+        document.getElementById('harmony-desc').textContent = relInfo.desc;
+
+        // 카테고리별 점수 및 본문
+        document.getElementById('score-general').textContent = `${generalScore}점`;
+        document.getElementById('text-general').textContent = generalText;
+
+        document.getElementById('score-health').textContent = `${healthScore}점`;
+        document.getElementById('text-health').textContent = healthText;
+
+        document.getElementById('score-wealth').textContent = `${wealthScore}점`;
+        document.getElementById('text-wealth').textContent = wealthText;
+
+        // 오늘 조심해야 할 것 목록 채우기
+        const cautionListEl = document.getElementById('caution-list');
+        cautionListEl.innerHTML = '';
+        selectedCautions.forEach((item, idx) => {
+          const li = document.createElement('li');
+          li.className = 'bg-white/85 rounded-2xl p-4 border border-orange-200/70 flex items-start gap-3';
+          li.innerHTML = `
+            <span class="w-7 h-7 rounded-full bg-orange-100 text-orange-700 font-extrabold text-base flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+            <span class="text-base sm:text-lg text-gray-800 leading-relaxed font-medium">${item}</span>
+          `;
+          cautionListEl.appendChild(li);
+        });
+
+        // 오늘 주목해야 할 것 채우기
+        document.getElementById('focus-opportunity').textContent = focusOpportunity;
+        document.getElementById('lucky-color-dot').style.backgroundColor = luckyColor.hex;
+        document.getElementById('lucky-color-name').textContent = luckyColor.name;
+        document.getElementById('lucky-number').textContent = luckyNumber;
+        document.getElementById('lucky-time').textContent = luckyTime;
+
+        // 복사용 요약 텍스트 구성 (100% 한국어)
+        latestFortuneSummaryText = [
+          `[${userName} 님의 오늘의 운세]`,
+          `날짜: ${todayFormatted.full} (${todayGapja.name}일)`,
+          `종합 점수: ${totalScore}점 (${relInfo.badge})`,
+          `한 줄 요약: ${headline}`,
+          ``,
+          `■ 총운 (${generalScore}점)`,
+          generalText,
+          ``,
+          `■ 건강운 (${healthScore}점)`,
+          healthText,
+          ``,
+          `■ 재물운 (${wealthScore}점)`,
+          wealthText,
+          ``,
+          `■ 오늘 조심해야 할 것`,
+          ...selectedCautions.map((c, i) => `${i + 1}. ${c}`),
+          ``,
+          `■ 오늘 주목해야 할 것`,
+          `- 포인트: ${focusOpportunity}`,
+          `- 행운의 색깔: ${luckyColor.name} / 숫자: ${luckyNumber} / 시간대: ${luckyTime}`
+        ].join('\n');
+
+        // 탭 상태 '전체'로 초기화
+        setActiveTab('all');
+
+        // 화면 전환 및 게이지 애니메이션 실행
+        inputSection.classList.add('hidden');
+        resultSection.classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        const scoreBar = document.getElementById('res-score-bar');
+        scoreBar.style.width = '0%';
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            scoreBar.style.width = `${totalScore}%`;
+          }, 80);
+        });
+      } catch (err) {
+        console.error(err);
+        showToast('운세를 계산하는 중에 잠시 문제가 생겼어요. 다시 시도해 주세요.');
+      }
+    }
+
+    /**
+     * 결과 화면 탭 전환 처리
+     */
+    function setActiveTab(tabName) {
+      tabButtons.forEach((btn) => {
+        const isTarget = btn.dataset.tab === tabName;
+        if (isTarget) {
+          btn.className = 'tab-btn py-3 px-2 rounded-2xl text-base sm:text-lg font-extrabold bg-emerald-500 text-white shadow-sm transition cursor-pointer';
+          btn.setAttribute('aria-selected', 'true');
+        } else {
+          btn.className = 'tab-btn py-3 px-2 rounded-2xl text-base sm:text-lg font-bold bg-gray-100 text-gray-700 hover:bg-gray-200 transition cursor-pointer';
+          btn.setAttribute('aria-selected', 'false');
+        }
+      });
+
+      const cards = {
+        general: document.getElementById('card-general'),
+        health: document.getElementById('card-health'),
+        wealth: document.getElementById('card-wealth')
+      };
+
+      Object.keys(cards).forEach((key) => {
+        if (tabName === 'all' || tabName === key) {
+          cards[key].classList.remove('hidden');
+        } else {
+          cards[key].classList.add('hidden');
+        }
+      });
+    }
+
+    // =========================================================================
+    // 6. 이벤트 연결
+    // =========================================================================
+
+    // 상단 오늘 날짜 표시
+    headerDateEl.textContent = todayFormatted.short;
+
+    // 날짜 드롭다운 초기화 및 월/년 변경 시 일 수 갱신
+    initDateDropdowns();
+    birthYearSelect.addEventListener('change', () => updateDayOptions());
+    birthMonthSelect.addEventListener('change', () => updateDayOptions());
+
+    // 이름 입력 시 오류 박스 자동 숨김
+    userNameInput.addEventListener('input', () => {
+      if (userNameInput.value.trim().length > 0) hideFormError();
+    });
+
+    // 양력 / 음력 선택 버튼
+    calButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedCalendar = btn.dataset.cal;
+        calButtons.forEach((b) => {
+          const isSelected = b.dataset.cal === selectedCalendar;
+          b.setAttribute('aria-pressed', String(isSelected));
+          const dot = b.querySelector('span');
+          if (isSelected) {
+            b.className = 'cal-btn py-3.5 px-4 rounded-2xl text-lg font-bold border-2 border-emerald-500 bg-emerald-50 text-emerald-800 shadow-sm transition flex items-center justify-center gap-2 cursor-pointer';
+            dot.className = 'w-3 h-3 rounded-full bg-emerald-500 inline-block';
+          } else {
+            b.className = 'cal-btn py-3.5 px-4 rounded-2xl text-lg font-bold border-2 border-gray-200 bg-white text-gray-600 hover:bg-gray-50 transition flex items-center justify-center gap-2 cursor-pointer';
+            dot.className = 'w-3 h-3 rounded-full bg-gray-300 inline-block';
+          }
+        });
+      });
+    });
+
+    // 폼 제출 (운세 확인하기)
+    fortuneForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      hideFormError();
+
+      const rawName = userNameInput.value.trim();
+      if (!rawName) {
+        showFormError('이름을 먼저 입력해 주세요! (예: 김하늘)');
+        userNameInput.focus();
+        return;
+      }
+
+      const year = parseInt(birthYearSelect.value, 10);
+      const month = parseInt(birthMonthSelect.value, 10);
+      const day = parseInt(birthDaySelect.value, 10);
+      const timeVal = birthTimeSelect.value;
+
+      calculateAndRenderFortune(rawName, selectedCalendar, year, month, day, timeVal);
+    });
+
+    // 결과 탭 클릭
+    tabButtons.forEach((btn) => {
+      btn.addEventListener('click', () => setActiveTab(btn.dataset.tab));
+    });
+
+    // 운세 내용 복사하기 (iframe 환경에서도 안정적인 execCommand 방식 사용)
+    document.getElementById('btn-copy').addEventListener('click', () => {
+      try {
+        const helper = document.getElementById('copy-helper');
+        helper.value = latestFortuneSummaryText;
+        helper.select();
+        helper.setSelectionRange(0, helper.value.length);
+        const copied = document.execCommand('copy');
+        if (copied) {
+          showToast('오늘의 운세가 복사되었어요! 원하는 곳에 붙여넣어 보세요.');
+        } else {
+          showToast('복사가 잠시 되지 않았어요. 다시 한 번 눌러 주세요.');
+        }
+      } catch (err) {
+        showToast('복사 기능을 사용할 수 없는 환경이에요.');
+      }
+    });
+
+    // 다시 입력하기 버튼
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      resultSection.classList.add('hidden');
+      inputSection.classList.remove('hidden');
+      hideFormError();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  </script>
+</body>
+</html>
